@@ -5,6 +5,7 @@ data/
 # Other common ignores
 *.log
 *.tmp
+*~
 node_modules/
 .env
 
@@ -12,6 +13,9 @@ node_modules/
 __pycache__/
 *.py[cod]
 *.pyo
+.venv/
+build/
+dist/
 
 # MacOS system files
 .DS_Store

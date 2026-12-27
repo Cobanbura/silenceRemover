@@ -5,6 +5,9 @@ on:
     tags:
       - 'v*' # Trigger on version tags
 
+permissions:
+  contents: write # Required to create the release
+
 jobs:
   build:
     name: Build ${{ matrix.os }}
@@ -14,13 +17,10 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-latest]
         include:
           - os: windows-latest
-            output_name: SilenceRemover.exe
             asset_name: SilenceRemover-Windows.zip
           - os: macos-latest
-            output_name: SilenceRemover
             asset_name: SilenceRemover-MacOS.zip
           - os: ubuntu-latest
-            output_name: SilenceRemover
             asset_name: SilenceRemover-Linux.zip
 
     steps:
@@ -37,25 +37,20 @@ jobs:
         pip install -r requirements.txt
         pip install pyinstaller
         
-    - name: Install system dependencies (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y ffmpeg
-
-    - name: Install system dependencies (macOS)
-      if: matrix.os == 'macos-latest'
-      run: |
-        brew install ffmpeg
-
     - name: Build with PyInstaller
       run: |
-        pyinstaller --onefile --windowed --name ${{ matrix.output_name }} gui.py
+        pyinstaller --onefile --windowed --name SilenceRemover gui.py
         
-    - name: Create ZIP archive
+    - name: Create ZIP archive (Windows)
+      if: matrix.os == 'windows-latest'
+      run: Compress-Archive -Path dist/* -DestinationPath ${{ matrix.asset_name }}
+      shell: pwsh
+
+    - name: Create ZIP archive (macOS and Linux)
+      if: matrix.os != 'windows-latest'
       run: |
         cd dist
-        zip -r ../${{ matrix.asset_name }} ./*
+        zip -ry ../${{ matrix.asset_name }} ./*
       shell: bash
         
     - name: Upload artifact
@@ -71,6 +66,8 @@ jobs:
     steps:
     - name: Download artifacts
       uses: actions/download-artifact@v4
+      with:
+        merge-multiple: true # Put all ZIP files directly in the working directory
       
     - name: Create Release
       id: create_release
